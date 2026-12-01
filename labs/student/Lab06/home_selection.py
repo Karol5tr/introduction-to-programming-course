@@ -22,6 +22,10 @@ def assess_scene(scene, max_cloud):
 def choose_scenes(records, max_cloud, max_size_mb):
     """Select eligible scenes no larger than the individual scene size limit."""
     selected = []
+    for scene in records:
+        scene_status = assess_scene(scene,max_cloud)
+        if scene["size_mb"]<= max_size_mb and scene_status == "ELIGIBLE":
+            selected.append({ "scene_id" : scene["scene_id"] , "size_mb": scene["size_mb"] })
     # HOME TASK: write the selection loop here.
     return selected
 
