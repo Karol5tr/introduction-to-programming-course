@@ -17,7 +17,10 @@ def read_positions(input_path):
     positions = pd.read_csv(input_path, parse_dates=["date"])
     positions = positions.sort_values("date")
 
-    # A. Add east_mm and north_mm by converting the two position columns.
+    east_mm = positions["east_m"] * 1000
+    north_mm = positions["north_m"] * 1000
+    positions["east_mm"] = east_mm
+    positions["north_mm"] = north_mm
 
     return positions
 
@@ -32,16 +35,21 @@ def plot_time_series(positions, station_id, event_date, output_path, reference_d
     # East figure
     plt.figure(figsize=(9, 4.5), layout="constrained")
     # B1. Use plt.plot to plot east position in mm against date.
+    plt.plot(positions["date"], positions["east_mm"], color="0.50", marker=".", markersize=4, linewidth=0.67)
+
     plt.axvline(event_day, color="0.35", linestyle="--")
     plt.xlabel("Date")
     plt.ylabel("East position (mm)")
     plt.title(title)
-    plt.savefig(output_path.with_stem(f"{output_path.stem}_east"), dpi=160)
+    plt.show()
+    #plt.savefig(output_path.with_stem(f"{output_path.stem}_east"), dpi=160)
     plt.close()
 
     # North figure
     plt.figure(figsize=(9, 4.5), layout="constrained")
     # B2. Use plt.plot to plot north position in mm against date.
+    plt.plot(positions["date"],positions["north_mm"], color="0.25", marker=".", markersize=1, linewidth=0.5)
+
     plt.axvline(event_day, color="0.35", linestyle="--")
     plt.xlabel("Date")
     plt.ylabel("North position (mm)")
@@ -53,9 +61,26 @@ def plot_time_series(positions, station_id, event_date, output_path, reference_d
 def estimate_offset(positions, before_date, after_date):
     """Return the signed offset components in mm, or None without a comparison."""
     # C1. Use the date column to select the before and after rows.
+    before_day_ts = pd.Timestamp(before_date)
+    after_day_ts = pd.Timestamp(after_date)
+    before_df = positions.loc[positions["date"] == before_day_ts]
+    after_df = positions.loc[positions["date"] == after_day_ts]
+
     # C2. Check that each selection contains exactly one row.
+    if len(before_df) != 1 or len(after_df) != 1:
+        print("Multiple dates selected")
+        return None
+
     # C3. Return a dictionary with delta_east_mm and delta_north_mm.
-    return None
+    before_position = before_df.iloc[0]
+    after_position = after_df.iloc[0]
+
+    print(type(before_position))
+    print(type(before_df))
+    delta_east_mm = after_position["east_mm"] - before_position["east_mm"]
+    delta_north_mm = after_position["north_mm"] - before_position["north_mm"]
+
+    return {"delta_east_mm": float(delta_east_mm), "delta_north_mm": float(delta_north_mm)}
 
 
 def main():
